@@ -1,104 +1,76 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Jianheng Huang</title>
-  <meta name="description" content="Jianheng Huang builds open-source tools for ocean data reconstruction, scientific visualization, and drone-based search and rescue.">
-  <meta name="theme-color" content="#eef6f8">
-  <link rel="preconnect" href="https://github.com">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body id="top">
-  <header class="site-header">
-    <nav class="site-nav container" aria-label="Primary navigation">
-      <a class="nav-brand" href="#top">GalaxyUrsa</a>
-      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
-      <div class="nav-links" id="primary-nav">
-        <a href="#timeline">Timeline</a>
-        <a href="#projects">Projects</a>
-        <a href="#skills">Capability Map</a>
-      </div>
-    </nav>
-  </header>
-
-  <main>
-    <section class="hero" id="about" aria-labelledby="hero-title">
-      <div class="hero-inner container">
-        <div class="hero-copy">
-          <p class="eyebrow" id="hero-eyebrow">Research Interests</p>
-          <h1 id="hero-title">3D Ocean Reconstruction and Prediction</h1>
-          <p class="hero-secondary-interest" id="hero-secondary-interest">Information Perception and Computation</p>
-          <p class="lead" id="hero-lead">My earlier work focused on information perception and computation for maritime applications. I am now building a 3D ocean reconstruction and prediction framework, with Pisces-Ocean as its prediction core and Pisces-Explorer as its visualization interface.</p>
-        </div>
-
-        <aside class="profile-card" aria-label="Profile summary">
-          <img class="avatar" id="profile-avatar" src="assets/galaxyursa-avatar.webp" alt="GalaxyUrsa's GitHub avatar" width="112" height="112">
-          <div>
-            <p class="eyebrow profile-eyebrow" id="profile-eyebrow">Profile</p>
-            <p class="profile-name" id="profile-name">Jianheng Huang</p>
-            <p class="profile-status" id="profile-status">Master's Student at Sun Yat-sen University (SYSU)</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Jianheng Huang | GalaxyUrsa</title>
+    <meta
+      name="description"
+      content="Jianheng Huang builds open-source tools for ocean reconstruction, scientific visualization, and intelligent agents."
+    />
+    <meta name="theme-color" content="#eaf5ff" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body id="top">
+    <div class="wrap">
+      <main class="layout">
+        <aside class="rail">
+          <section class="glass profile" aria-labelledby="name">
+            <img class="water" src="assets/profile-waves.svg" alt="" aria-hidden="true" />
+            <img class="avatar" src="assets/galaxyursa-avatar.webp" alt="GalaxyUrsa avatar" />
+            <div class="profile-identity"><h1 id="name">Jianheng Huang</h1></div>
+            <div class="profile-contact">
+              <a href="https://github.com/GalaxyUrsa"><strong>GitHub：</strong>https://github.com/GalaxyUrsa</a>
+              <a href="mailto:jianhenghuang26@gmail.com"><strong>Email：</strong>jianhenghuang26@gmail.com</a>
+            </div>
+            <p class="profile-bio">
+              I build models to reconstruct and predict ocean temperature and salinity in 3D. My earlier work
+              focused on maritime sensing and computation.
+            </p>
+            <section class="profile-education" aria-labelledby="education-heading">
+              <h2 id="education-heading">Education</h2>
+              <ul id="education-list"></ul>
+            </section>
+          </section>
+          <div class="rail-dock">
+            <nav class="rail-nav" aria-label="Portfolio sections">
+              <a href="#projects" aria-current="location">Projects</a>
+              <a href="#skills">Capabilities</a>
+            </nav>
+            <section class="glass timeline" id="timeline" aria-labelledby="timeline-heading">
+              <h2 id="timeline-heading">Timeline</h2>
+              <div class="entries-window" tabindex="0" role="region" aria-label="Timeline entries">
+                <ol id="timeline-mount" aria-label="Timeline entries, latest first"></ol>
+              </div>
+            </section>
           </div>
-          <dl class="quick-facts" id="quick-facts">
-            <div>
-              <dt>Email</dt>
-              <dd><a class="profile-link" href="mailto:jianhenghuang26@gmail.com">jianhenghuang26@gmail.com</a></dd>
-            </div>
-            <div>
-              <dt>GitHub</dt>
-              <dd><a class="profile-link" href="https://github.com/GalaxyUrsa">github.com/GalaxyUrsa</a></dd>
-            </div>
-          </dl>
         </aside>
-      </div>
-    </section>
-
-    <noscript>
-      <div class="noscript-note container">
-        This portfolio needs JavaScript to display the complete project timeline. The essential links remain available:
-        <a href="https://github.com/GalaxyUrsa">GitHub</a> and
-        <a href="mailto:jianhenghuang26@gmail.com">email</a>.
-      </div>
-    </noscript>
-
-    <div class="page-shell container">
-      <section class="section timeline-section" id="timeline" aria-labelledby="timeline-title">
-        <div class="section-heading">
-          <p class="eyebrow">Latest first · Sorted by start date</p>
-          <h2 id="timeline-title">Timeline</h2>
+        <div class="content">
+          <section id="projects">
+            <h2>Projects</h2>
+            <noscript>
+              <p>
+                Enable JavaScript to explore the project timeline and capability map, or visit
+                <a href="https://github.com/GalaxyUrsa">GalaxyUrsa on GitHub</a> to browse the repositories.
+              </p>
+            </noscript>
+            <div id="projects-mount"></div>
+          </section>
+          <section id="skills" aria-labelledby="skills-heading">
+            <h2 id="skills-heading">Capability Map</h2>
+            <div class="glass cap" id="skills-mount"></div>
+          </section>
         </div>
-        <ol class="timeline" id="timeline-mount"></ol>
-      </section>
-
-      <section class="section" id="projects" aria-labelledby="projects-title">
-        <div class="section-heading">
-          <p class="eyebrow">Selected public repositories</p>
-          <h2 id="projects-title">Projects</h2>
-        </div>
-        <div class="project-groups" id="projects-mount"></div>
-      </section>
-
-      <section class="section" id="skills" aria-labelledby="skills-title">
-        <div class="section-heading">
-          <p class="eyebrow">Research Focus · Core Capabilities · Related Projects</p>
-          <h2 id="skills-title">Capability Map</h2>
-        </div>
-        <div id="skills-mount"></div>
-      </section>
-
+      </main>
     </div>
-  </main>
-
-  <!-- Project image viewer: opened by clicking an architecture preview. -->
-  <dialog class="image-viewer" id="image-viewer" aria-labelledby="image-viewer-caption">
-    <button class="image-viewer-close" type="button" aria-label="Close image viewer">Close</button>
-    <figure>
-      <img id="image-viewer-image" alt="">
-      <figcaption id="image-viewer-caption"></figcaption>
-    </figure>
-  </dialog>
-
-  <script src="data.js"></script>
-  <script src="render.js"></script>
-</body>
+    <dialog class="image-viewer" id="image-viewer" aria-labelledby="image-viewer-caption">
+      <button class="image-viewer-close" type="button" aria-label="Close image viewer">Close</button>
+      <figure>
+        <img id="image-viewer-image" alt="" />
+        <figcaption id="image-viewer-caption"></figcaption>
+      </figure>
+    </dialog>
+    <script src="data.js"></script>
+    <script src="render.js"></script>
+  </body>
 </html>

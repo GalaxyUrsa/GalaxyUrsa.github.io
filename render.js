@@ -54,7 +54,7 @@
 
   /* --------------------------------------------------------------------------
    * 3. Timeline
-   * Timeline 合并 education 与 projects，并按开始日期从新到旧展示。
+   * 首页 Timeline 只展示项目；教育经历在 Profile 中展示。
    * 修改日期文案看 formatPeriod；修改卡片结构看 renderTimelineItem。
    * ------------------------------------------------------------------------ */
 
@@ -87,6 +87,10 @@
     return `${startLabel} – ${formatMonth(end)}`;
   }
 
+  function projectPeriod(project) {
+    return project.milestone ? formatMonth(project.start) + " · " + project.milestone : formatPeriod(project.start, project.end);
+  }
+
   /** 将教育和项目数据转换成 Timeline 使用的统一结构。 */
   function buildTimeline(education = [], projects = []) {
     const educationItems = education.map((item, order) => ({
@@ -101,11 +105,12 @@
     const offset = educationItems.length;
     const projectItems = projects.map((item, index) => ({
       kind: "Project",
+      projectId: item.id,
       title: item.name,
       description: item.summary || item.description || "Project details are being prepared.",
       start: item.start,
       end: item.end,
-      period: formatPeriod(item.start, item.end),
+      period: projectPeriod(item),
       order: offset + index,
     }));
 
@@ -124,9 +129,15 @@
       makeElement(doc, "p", "item-period", item.period),
       makeElement(doc, "p", "timeline-kind", item.kind),
     );
+    const title = makeElement(doc, "h3", null, item.title);
+    if (item.projectId) {
+      const link = makeElement(doc, "a", null, item.title);
+      link.href = "#work-" + item.projectId;
+      title.replaceChildren(link);
+    }
     body.append(
       heading,
-      makeElement(doc, "h3", null, item.title),
+      title,
       makeElement(doc, "p", "timeline-desc", item.description),
     );
     node.append(marker, body);
@@ -135,7 +146,7 @@
 
   /** 渲染完整 Timeline。 */
   function renderTimeline(data, doc) {
-    const items = buildTimeline(data.education, data.projects).map((item) => renderTimelineItem(item, doc));
+    const items = buildTimeline([], data.projects).map((item) => renderTimelineItem(item, doc));
     replaceChildren(doc.getElementById("timeline-mount"), items);
   }
 
@@ -186,7 +197,8 @@
     const image = makeElement(doc, "img");
     button.type = "button";
     button.setAttribute("aria-label", `View larger image: ${project.architecture.caption || project.name}`);
-    image.src = project.architecture.src;
+    button.dataset.fullImage = project.architecture.src;
+    image.src = project.architecture.thumbnail || project.architecture.src;
     image.alt = project.architecture.alt || `${project.name} architecture`;
     image.loading = "lazy";
     image.decoding = "async";
@@ -221,19 +233,21 @@
     const heading = makeElement(doc, "div", "project-card-heading");
     const architecture = renderProjectArchitecture(project, doc);
 
+    card.id = "work-" + project.id;
     card.classList.toggle("has-architecture", Boolean(architecture));
     heading.append(
       makeElement(doc, "h4", null, project.name),
-      makeElement(doc, "p", "item-period project-period", formatPeriod(project.start, project.end)),
+      makeElement(doc, "p", "item-period project-period", projectPeriod(project)),
     );
-    card.append(heading, makeElement(doc, "p", "project-summary", project.summary));
-
+    const copy = makeElement(doc, "div", "project-copy");
+    copy.append(heading, makeElement(doc, "p", "project-summary", project.summary));
     const stack = renderProjectStack(project, doc);
     const actions = renderProjectActions(project, doc);
-    if (stack) card.appendChild(stack);
-    if (project.description) card.appendChild(makeElement(doc, "p", "project-description", project.description));
+    if (stack) copy.appendChild(stack);
+    if (project.description) copy.appendChild(makeElement(doc, "p", "project-description", project.description));
+    if (actions) copy.appendChild(actions);
+    card.appendChild(copy);
     if (architecture) card.appendChild(architecture);
-    if (actions) card.appendChild(actions);
     return card;
   }
 
@@ -248,7 +262,7 @@
     section.setAttribute("aria-labelledby", headingId);
     heading.id = headingId;
     header.append(makeElement(doc, "p", "project-group-kicker", "Research direction"), heading);
-    group.projects.sort(compareByStartDesc).forEach((project) => list.appendChild(renderProjectCard(project, doc)));
+    group.projects.forEach((project) => list.appendChild(renderProjectCard(project, doc)));
     section.append(header, list);
     return section;
   }
@@ -306,37 +320,23 @@
       path.dataset.to = edge.to;
       svg.appendChild(path);
     }
+    if (graph.activeNode) highlightGraphRelationship(graph, graph.activeNode.dataset.nodeId);
   }
 
-  /** 突出当前节点、直接连线节点以及相关研究主题。 */
+  /** 突出当前节点及直接相关的能力或项目。 */
   function highlightGraphRelationship(graph, nodeId) {
     const nodes = Array.from(graph.querySelectorAll(".graph-node"));
     const edges = Array.from(graph.querySelectorAll(".graph-edge"));
     const relatedNodeIds = new Set([nodeId]);
     const relatedEdges = new Set();
 
-    if (nodeId === "research-focus") {
-      nodes.forEach((node) => relatedNodeIds.add(node.dataset.nodeId));
-      edges.forEach((edge) => relatedEdges.add(edge));
-    } else {
-      edges.forEach((edge) => {
-        if (edge.dataset.from === nodeId || edge.dataset.to === nodeId) {
-          relatedEdges.add(edge);
-          relatedNodeIds.add(edge.dataset.from);
-          relatedNodeIds.add(edge.dataset.to);
-        }
-      });
-
-      if (nodeId.startsWith("project-")) {
-        edges.forEach((edge) => {
-          if (edge.dataset.from === "research-focus" && relatedNodeIds.has(edge.dataset.to)) {
-            relatedEdges.add(edge);
-            relatedNodeIds.add("research-focus");
-          }
-        });
+    for (const edge of edges) {
+      if (edge.dataset.from === nodeId || edge.dataset.to === nodeId) {
+        relatedEdges.add(edge);
+        relatedNodeIds.add(edge.dataset.from);
+        relatedNodeIds.add(edge.dataset.to);
       }
     }
-
     graph.classList.add("has-highlight");
     nodes.forEach((node) => {
       const related = relatedNodeIds.has(node.dataset.nodeId);
@@ -360,14 +360,18 @@
 
   /** 同时注册鼠标和键盘焦点交互。 */
   function setupGraphInteractions(graph) {
-    graph.querySelectorAll(".graph-node").forEach((node) => {
-      const highlight = () => highlightGraphRelationship(graph, node.dataset.nodeId);
-      node.addEventListener("mouseenter", highlight);
-      node.addEventListener("mouseleave", () => clearGraphHighlight(graph));
-      node.addEventListener("focusin", highlight);
-      node.addEventListener("focusout", (event) => {
-        if (!node.contains(event.relatedTarget)) clearGraphHighlight(graph);
-      });
+    let hovered = null;
+    let focused = null;
+    function show(node) {
+      graph.activeNode = node;
+      if (node) highlightGraphRelationship(graph, node.dataset.nodeId);
+      else clearGraphHighlight(graph);
+    }
+    graph.querySelectorAll(".graph-node").forEach(node => {
+      node.addEventListener("mouseenter", () => { hovered = node; show(node); });
+      node.addEventListener("mouseleave", () => { hovered = null; show(focused); });
+      node.addEventListener("focusin", () => { focused = node; show(node); });
+      node.addEventListener("focusout", () => { focused = null; show(hovered); });
     });
   }
 
@@ -390,27 +394,17 @@
     }
   }
 
-  /** 创建能力图中心节点；文案统一由 data.js 的 capabilityFocus 控制。 */
-  function renderResearchNode(focus, doc) {
-    const node = makeElement(doc, "article", "graph-node graph-research-node");
-    const label = focus?.label || "Systems Focus";
-    const title = focus?.title || "AI for Science and Human-Centered Systems";
-    const description = focus?.description || "Connecting capabilities with related projects.";
-    node.dataset.nodeId = "research-focus";
-    node.tabIndex = 0;
-    node.setAttribute("aria-label", `${label}. ${title}. ${description}`);
-    node.append(
-      makeElement(doc, "p", "graph-node-label", label),
-      makeElement(doc, "h3", null, title),
-      makeElement(doc, "p", "graph-node-copy", description),
-    );
-    return node;
-  }
-
-  /** 创建能力列，同时记录研究主题、能力和项目之间的边。 */
+  /** 创建能力列，同时记录能力与项目之间的边。 */
   function renderSkillsColumn(skills, projectById, edges, doc) {
     const column = makeElement(doc, "div", "graph-column graph-skills");
     column.appendChild(makeElement(doc, "p", "graph-column-label", "Core Capabilities"));
+
+    const skillNotes = {
+      Python: "Data processing and model development",
+      "Deep Learning": "Ocean reconstruction and object detection",
+      JavaScript: "Interactive data visualization",
+      Agent: "Multimodal interaction and task planning",
+    };
 
     skills.forEach((skill) => {
       const nodeId = `skill-${graphId(skill.name)}`;
@@ -424,7 +418,7 @@
       node.append(
         makeElement(doc, "p", "graph-node-label", "Capability"),
         makeElement(doc, "h3", null, skill.name),
-        makeElement(doc, "p", "graph-node-copy", skill.description),
+        makeElement(doc, "p", "graph-node-copy", skillNotes[skill.name] || skill.description),
       );
 
       const evidence = makeElement(doc, "div", "graph-mobile-evidence");
@@ -441,16 +435,16 @@
       });
       node.appendChild(evidence);
       column.appendChild(node);
-      edges.push({ from: "research-focus", to: nodeId, kind: "research" });
     });
     return column;
   }
 
   /** 创建桌面端相关项目列。 */
-  function renderGraphProjectsColumn(projects, doc) {
+  function renderGraphProjectsColumn(projects, groups, doc) {
     const column = makeElement(doc, "div", "graph-column graph-projects");
     column.appendChild(makeElement(doc, "p", "graph-column-label", "Related Projects"));
 
+    const groupNames = new Map(groups.map(group => [group.id, group.name]));
     projects.forEach((project) => {
       const primaryUrl = getProjectPrimaryUrl(project);
       const node = makeElement(doc, primaryUrl ? "a" : "article", "graph-node graph-project-node");
@@ -463,6 +457,7 @@
         makeElement(doc, "p", "graph-node-label", "Open-Source Project"),
         makeElement(doc, "h3", null, project.name),
       );
+      if (groupNames.has(project.groupId)) node.appendChild(makeElement(doc, "span", "graph-category", groupNames.get(project.groupId)));
       column.appendChild(node);
     });
     return column;
@@ -485,9 +480,8 @@
     svg.setAttribute("aria-hidden", "true");
     stage.append(
       svg,
-      renderResearchNode(data.capabilityFocus, doc),
       renderSkillsColumn(skills, projectById, edges, doc),
-      renderGraphProjectsColumn(projects, doc),
+      renderGraphProjectsColumn(projects, data.projectGroups, doc),
     );
     graph.graphEdges = edges;
     graph.appendChild(stage);
@@ -498,32 +492,9 @@
 
   /* --------------------------------------------------------------------------
    * 6. Public API and bootstrap
-   * render() 是内容入口；setupNavigation() 只管理移动菜单状态。
+   * render() 是内容入口。
    * HomepageRenderer 保留给调试和轻量测试使用。
    * ------------------------------------------------------------------------ */
-
-  /** 启用移动菜单；链接点击或按 Escape 后自动收起。 */
-  function setupNavigation(doc) {
-    const nav = doc.querySelector(".site-nav");
-    const toggle = doc.querySelector(".nav-toggle");
-    const links = doc.getElementById("primary-nav");
-    if (!nav || !toggle || !links) return;
-
-    const closeMenu = () => {
-      nav.classList.remove("is-open");
-      toggle.setAttribute("aria-expanded", "false");
-    };
-
-    nav.classList.add("is-ready");
-    toggle.addEventListener("click", () => {
-      const open = nav.classList.toggle("is-open");
-      toggle.setAttribute("aria-expanded", String(open));
-    });
-    links.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeMenu));
-    doc.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") closeMenu();
-    });
-  }
 
   /** 为项目图提供原生 dialog 放大预览；点击遮罩、Close 或 Escape 均可退出。 */
   function setupImageViewer(doc) {
@@ -543,7 +514,7 @@
       if (!image) return;
 
       trigger = button;
-      viewerImage.src = image.currentSrc || image.src;
+      viewerImage.src = button.dataset.fullImage || image.src;
       viewerImage.alt = image.alt;
       caption.textContent = figureCaption?.textContent || image.alt;
       if (typeof dialog.showModal === "function") dialog.showModal();
@@ -560,6 +531,7 @@
       if (event.target === dialog) closeViewer();
     });
     dialog.addEventListener("close", () => {
+      if (dialog.open) return;
       viewerImage.removeAttribute("src");
       trigger?.focus();
       trigger = null;
@@ -568,17 +540,113 @@
 
   function render(data, doc) {
     if (!data || !doc) return false;
+    const abbreviations = {"Sun Yat-sen University": "SYSU", "Wuhan University of Technology": "WHUT"};
+    const education = (data.education || []).map((entry, order) => ({...entry, order})).sort(compareByStartDesc);
+    replaceChildren(doc.getElementById("education-list"), education.map(entry => {
+      const row = makeElement(doc, "li");
+      const abbr = abbreviations[entry.school];
+      row.append(
+        makeElement(doc, "strong", null, abbr ? entry.school + " (" + abbr + ")" : entry.school),
+        makeElement(doc, "span", null, entry.stage + " · " + formatPeriod(entry.start, entry.end))
+      );
+      return row;
+    }));
     renderTimeline(data, doc);
     renderProjects(data, doc);
     renderKnowledgeGraph(data, doc);
     return true;
   }
 
+  function setupRail() {
+    const profile = document.querySelector(".profile");
+    // Wheel gestures over the heading or card padding also advance the list.
+    const timelineCard = document.getElementById("timeline");
+    const timelineList = timelineCard.querySelector(".entries-window");
+    timelineCard.addEventListener(
+      "wheel",
+      (event) => {
+        if (
+          event.ctrlKey ||
+          !event.deltaY ||
+          timelineList.contains(event.target) ||
+          timelineList.scrollHeight <= timelineList.clientHeight
+        )
+          return;
+        event.preventDefault();
+        const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? timelineList.clientHeight : 1;
+        timelineList.scrollTop += event.deltaY * unit;
+      },
+      { passive: false },
+    );
+    const desktop = matchMedia("(min-width:901px)");
+    const reduced = matchMedia("(prefers-reduced-motion:reduce)");
+    const nativeMotion =
+      CSS.supports("animation-timeline:scroll(root block)") && CSS.supports("animation-range:0px 1px");
+    const navLinks = [...document.querySelectorAll(".rail-nav a")];
+    const skills = document.getElementById("skills");
+    const dock = document.querySelector(".rail-dock");
+    let dockLimit = 0,
+      lastDockHeight = -1;
+    let pinStart = 1,
+      skillsStart = 0,
+      active = "",
+      pending = 0;
+    function updateScroll() {
+      pending = 0;
+      const y = window.scrollY;
+      if (desktop.matches) {
+        // As the dock approaches its sticky inset, use the newly available space.
+        // All dimensions are cached on resize; stop writing once it is pinned.
+        const height = Math.round(Math.min(dockLimit, Math.max(156, dockLimit - Math.max(0, pinStart - y))));
+        if (height !== lastDockHeight) {
+          lastDockHeight = height;
+          dock.style.setProperty("--dock-height", height + "px");
+        }
+      }
+      const section = y >= skillsStart ? "#skills" : "#projects";
+      if (section !== active) {
+        for (const link of navLinks) {
+          if (link.hash === section) link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
+        }
+        active = section;
+      }
+      if (!nativeMotion && desktop.matches) {
+        if (!reduced.matches) {
+          const t = Math.min(1, Math.max(0, y / pinStart));
+          profile.style.opacity = String(1 - t * t * (3 - 2 * t));
+        }
+      }
+    }
+    function measure() {
+      const y = window.scrollY;
+      pinStart = Math.max(1, profile.offsetTop + profile.offsetHeight);
+      dockLimit = document.documentElement.clientHeight - 28;
+      skillsStart = Math.min(
+        skills.getBoundingClientRect().top + y - (desktop.matches ? 24 : 65),
+        document.documentElement.scrollHeight - innerHeight - 2,
+      );
+      profile.style.setProperty("--fade-end", pinStart + "px");
+      if (!desktop.matches || reduced.matches) profile.style.removeProperty("opacity");
+      updateScroll();
+    }
+    function onScroll() {
+      if (!pending) pending = requestAnimationFrame(updateScroll);
+    }
+    const observer = new ResizeObserver(measure);
+    for (const element of [profile, document.querySelector(".content")]) observer.observe(element);
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", measure);
+    addEventListener("pageshow", measure);
+    reduced.addEventListener("change", measure);
+    measure();
+  }
+
   root.HomepageRenderer = { parseMonth, formatPeriod, buildTimeline, render };
 
   if (root.document) {
-    setupNavigation(root.document);
     if (root.SITE_DATA) render(root.SITE_DATA, root.document);
     setupImageViewer(root.document);
+    setupRail();
   }
 })(typeof window !== "undefined" ? window : globalThis);
